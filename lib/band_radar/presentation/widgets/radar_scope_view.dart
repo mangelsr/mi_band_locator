@@ -1,21 +1,24 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
+// GetX 4.7.3 binds MaterialApp/Theme via flutter/material.dart.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 
-import '../models/ble_device_signal.dart';
+import '../../domain/band_signal.dart';
+import '../../domain/proximity_zone.dart';
 
 /// Interactive animated Bluetooth radar scope.
 ///
 /// Maps smoothed RSSI values onto radial distance from the center:
 /// stronger signal = closer to center; weaker signal = outer perimeter.
-class RadarView extends StatefulWidget {
-  final List<BleDeviceSignal> devices;
-  final BleDeviceSignal? selectedDevice;
+class RadarScopeView extends StatefulWidget {
+  final List<BandSignal> devices;
+  final BandSignal? selectedDevice;
   final bool isScanning;
   final DateTime now;
-  final ValueChanged<BleDeviceSignal> onSelectDevice;
+  final ValueChanged<BandSignal> onSelectDevice;
 
-  const RadarView({
+  const RadarScopeView({
     super.key,
     required this.devices,
     required this.selectedDevice,
@@ -25,10 +28,10 @@ class RadarView extends StatefulWidget {
   });
 
   @override
-  State<RadarView> createState() => _RadarViewState();
+  State<RadarScopeView> createState() => _RadarScopeViewState();
 }
 
-class _RadarViewState extends State<RadarView>
+class _RadarScopeViewState extends State<RadarScopeView>
     with SingleTickerProviderStateMixin {
   late final AnimationController _sweepController;
 
@@ -45,7 +48,7 @@ class _RadarViewState extends State<RadarView>
   }
 
   @override
-  void didUpdateWidget(covariant RadarView oldWidget) {
+  void didUpdateWidget(covariant RadarScopeView oldWidget) {
     super.didUpdateWidget(oldWidget);
     final shouldAnimate = widget.isScanning || widget.selectedDevice != null;
     if (shouldAnimate && !_sweepController.isAnimating) {
@@ -69,7 +72,7 @@ class _RadarViewState extends State<RadarView>
             ? [widget.selectedDevice!]
             : widget.devices.where((d) => d.hasSignal).take(16).toList();
 
-    BleDeviceSignal? closest;
+    BandSignal? closest;
     var bestDistance = 32.0;
 
     for (final device in candidates) {
@@ -137,8 +140,8 @@ class _RadarPainter extends CustomPainter {
   final double sweepProgress;
   final bool isActive;
   final Color accentColor;
-  final List<BleDeviceSignal> devices;
-  final BleDeviceSignal? selectedDevice;
+  final List<BandSignal> devices;
+  final BandSignal? selectedDevice;
   final DateTime now;
 
   _RadarPainter({
@@ -156,7 +159,6 @@ class _RadarPainter extends CustomPainter {
     final maxRadius = (math.min(size.width, size.height) / 2) - 14;
     if (maxRadius <= 20) return;
 
-    // 1. Background radar disc
     final bgPaint =
         Paint()
           ..shader = RadialGradient(
@@ -169,7 +171,6 @@ class _RadarPainter extends CustomPainter {
           ).createShader(Rect.fromCircle(center: center, radius: maxRadius));
     canvas.drawCircle(center, maxRadius, bgPaint);
 
-    // 2. Outer glowing bezel
     final outerRingPaint =
         Paint()
           ..color = accentColor.withValues(alpha: 0.42)
@@ -177,7 +178,6 @@ class _RadarPainter extends CustomPainter {
           ..strokeWidth = 1.6;
     canvas.drawCircle(center, maxRadius, outerRingPaint);
 
-    // 3. Concentric distance rings
     const ringFractions = [0.25, 0.50, 0.75, 1.0];
     const ringLabels = ['< 1m', '3m', '7m', '15m'];
     final gridPaint =
@@ -204,7 +204,6 @@ class _RadarPainter extends CustomPainter {
       );
     }
 
-    // 4. Crosshairs and degree ticks
     canvas.drawLine(
       Offset(center.dx - maxRadius, center.dy),
       Offset(center.dx + maxRadius, center.dy),
@@ -231,7 +230,6 @@ class _RadarPainter extends CustomPainter {
       );
     }
 
-    // 5. Rotating sweep cone
     final sweepAngle = sweepProgress * 2 * math.pi;
     if (isActive) {
       final rect = Rect.fromCircle(center: center, radius: maxRadius);
@@ -263,7 +261,6 @@ class _RadarPainter extends CustomPainter {
       );
     }
 
-    // 6. Plot blips
     if (selectedDevice != null) {
       _drawLockedTarget(canvas, center, maxRadius, selectedDevice!, sweepProgress);
     } else {
@@ -274,12 +271,7 @@ class _RadarPainter extends CustomPainter {
       }
     }
 
-    // 7. Center observer dot ("TÚ")
-    canvas.drawCircle(
-      center,
-      10,
-      Paint()..color = const Color(0xFF0A1926),
-    );
+    canvas.drawCircle(center, 10, Paint()..color = const Color(0xFF0A1926));
     canvas.drawCircle(
       center,
       10,
@@ -288,18 +280,14 @@ class _RadarPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5,
     );
-    canvas.drawCircle(
-      center,
-      4.5,
-      Paint()..color = Colors.white,
-    );
+    canvas.drawCircle(center, 4.5, Paint()..color = Colors.white);
   }
 
   void _drawLockedTarget(
     Canvas canvas,
     Offset center,
     double maxRadius,
-    BleDeviceSignal target,
+    BandSignal target,
     double pulse,
   ) {
     final zone = target.proximityZoneAt(now);
@@ -307,7 +295,6 @@ class _RadarPainter extends CustomPainter {
     final normRadius = target.normalizedRadarRadiusAt(now);
     final targetRadius = normRadius * maxRadius;
 
-    // Proximity halo ring at the exact RSSI radius
     canvas.drawCircle(
       center,
       targetRadius,
@@ -317,9 +304,7 @@ class _RadarPainter extends CustomPainter {
         ..strokeWidth = 1.8,
     );
 
-    if (!target.hasSignal) {
-      return;
-    }
+    if (!target.hasSignal) return;
 
     final angle = target.radarAngleRadians;
     final pos = Offset(
@@ -327,7 +312,6 @@ class _RadarPainter extends CustomPainter {
       center.dy + math.sin(angle) * targetRadius,
     );
 
-    // Connecting vector from center to target
     canvas.drawLine(
       center,
       pos,
@@ -336,7 +320,6 @@ class _RadarPainter extends CustomPainter {
         ..strokeWidth = 1.2,
     );
 
-    // Expanding sonar pulse around target
     final rippleRadius = 10.0 + pulse * 24.0;
     final rippleAlpha = (1.0 - pulse) * 0.55;
     canvas.drawCircle(
@@ -348,24 +331,10 @@ class _RadarPainter extends CustomPainter {
         ..strokeWidth = 2.0,
     );
 
-    // Target core blip
-    canvas.drawCircle(
-      pos,
-      11,
-      Paint()..color = zoneColor.withValues(alpha: 0.25),
-    );
-    canvas.drawCircle(
-      pos,
-      6.5,
-      Paint()..color = zoneColor,
-    );
-    canvas.drawCircle(
-      pos,
-      2.5,
-      Paint()..color = Colors.white,
-    );
+    canvas.drawCircle(pos, 11, Paint()..color = zoneColor.withValues(alpha: 0.25));
+    canvas.drawCircle(pos, 6.5, Paint()..color = zoneColor);
+    canvas.drawCircle(pos, 2.5, Paint()..color = Colors.white);
 
-    // Blip caption
     final caption = '${target.smoothedRssi.round()} dBm';
     final labelOffset = Offset(
       (pos.dx - 24).clamp(center.dx - maxRadius + 8, center.dx + maxRadius - 62),
@@ -378,7 +347,7 @@ class _RadarPainter extends CustomPainter {
     Canvas canvas,
     Offset center,
     double maxRadius,
-    BleDeviceSignal device,
+    BandSignal device,
     double sweepAngle,
   ) {
     final r = device.normalizedRadarRadiusAt(now) * maxRadius;
@@ -394,7 +363,6 @@ class _RadarPainter extends CustomPainter {
         isMiBand ? const Color(0xFF00FFB2) : const Color(0xFF60A5FA);
     final alpha = isStale ? 0.30 : (isMiBand ? 0.95 : 0.60);
 
-    // Subtle flare when the sweep beam recently passed this angle
     var angleDiff = (sweepAngle - angle) % (2 * math.pi);
     if (angleDiff < 0) angleDiff += 2 * math.pi;
     final sweepBoost = angleDiff < 0.75 ? (1.0 - angleDiff / 0.75) : 0.0;
@@ -414,10 +382,9 @@ class _RadarPainter extends CustomPainter {
     );
 
     if (isMiBand && !isStale) {
+      final name = device.displayName;
       final shortName =
-          device.name.length > 14
-              ? '${device.name.substring(0, 13)}…'
-              : device.name;
+          name.length > 14 ? '${name.substring(0, 13)}…' : name;
       final labelOffset = Offset(
         (pos.dx - 34).clamp(center.dx - maxRadius + 4, center.dx + maxRadius - 92),
         pos.dy > center.dy ? pos.dy + 9 : pos.dy - 21,
@@ -466,10 +433,7 @@ class _RadarPainter extends CustomPainter {
       ),
       const Radius.circular(6),
     );
-    canvas.drawRRect(
-      rect,
-      Paint()..color = const Color(0xCC061018),
-    );
+    canvas.drawRRect(rect, Paint()..color = const Color(0xCC061018));
     canvas.drawRRect(
       rect,
       Paint()

@@ -7,7 +7,11 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Mi Band Locator</string>
+	<string>Mi Band Radar</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>This app uses Bluetooth Low Energy to scan nearby signals and help you locate your lost Xiaomi Mi Band.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>This app connects via Bluetooth Low Energy to read live signal strength and alert your Mi Band.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

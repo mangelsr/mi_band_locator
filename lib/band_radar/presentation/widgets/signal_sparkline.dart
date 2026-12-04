@@ -1,6 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
+// GetX 4.7.3 binds MaterialApp/Theme via flutter/material.dart.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../../localization/translation_keys.dart';
 
 /// Real-time RSSI waveform showing whether signal strength is rising or falling.
 class SignalSparkline extends StatelessWidget {
@@ -22,16 +27,14 @@ class SignalSparkline extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF07111A),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: accentColor.withValues(alpha: 0.25),
-        ),
+        border: Border.all(color: accentColor.withValues(alpha: 0.25)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       child:
           samples.length < 2
               ? Center(
                 child: Text(
-                  'Esperando más paquetes RSSI para graficar tendencia…',
+                  TranslationKeys.sparklineWaiting.tr,
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.55),
                     fontSize: 11.5,
@@ -71,7 +74,6 @@ class _SparklinePainter extends CustomPainter {
       return size.height - t * (size.height - 6) - 3;
     }
 
-    // Best RSSI reference line
     if (bestRssi >= -110 && bestRssi <= 0) {
       final bestY = yFor(bestRssi);
       final dashPaint =
@@ -129,7 +131,6 @@ class _SparklinePainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
 
-    // Current sample dot
     final lastOffset = Offset(size.width, yFor(samples.last));
     canvas.drawCircle(lastOffset, 4.0, Paint()..color = accentColor);
     canvas.drawCircle(lastOffset, 1.8, Paint()..color = Colors.white);

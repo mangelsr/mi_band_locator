@@ -1,199 +1,14 @@
 import 'dart:math' as math;
-import 'dart:ui' show Color;
 
-/// Proximity buckets derived from smoothed RSSI (dBm) and signal freshness.
-enum ProximityZone {
-  immediate,
-  near,
-  medium,
-  far,
-  veryFar,
-  lost,
-}
+import 'package:get/get.dart';
 
-extension ProximityZoneInfo on ProximityZone {
-  String get label {
-    switch (this) {
-      case ProximityZone.immediate:
-        return '¡AQUÍ ESTÁ!';
-      case ProximityZone.near:
-        return 'MUY CERCA';
-      case ProximityZone.medium:
-        return 'CERCA';
-      case ProximityZone.far:
-        return 'LEJOS';
-      case ProximityZone.veryFar:
-        return 'MUY LEJOS';
-      case ProximityZone.lost:
-        return 'SIN SEÑAL';
-    }
-  }
+import '../../localization/translation_keys.dart';
+import 'proximity_zone.dart';
+import 'signal_trend.dart';
+import 'xiaomi_band_detector.dart';
 
-  String get hint {
-    switch (this) {
-      case ProximityZone.immediate:
-        return 'Revisa a menos de 1 metro a tu alrededor';
-      case ProximityZone.near:
-        return 'Estás en la zona correcta, muévete despacio';
-      case ProximityZone.medium:
-        return 'En la misma habitación o muy próximo';
-      case ProximityZone.far:
-        return 'Señal débil, acércate buscando que suba dBm';
-      case ProximityZone.veryFar:
-        return 'Al límite del alcance Bluetooth';
-      case ProximityZone.lost:
-        return 'Sin paquetes recientes; camina por la zona';
-    }
-  }
-
-  Color get color {
-    switch (this) {
-      case ProximityZone.immediate:
-        return const Color(0xFF00FFB2);
-      case ProximityZone.near:
-        return const Color(0xFF2EE59D);
-      case ProximityZone.medium:
-        return const Color(0xFFFFB800);
-      case ProximityZone.far:
-        return const Color(0xFFFF6B35);
-      case ProximityZone.veryFar:
-        return const Color(0xFFFF3B5C);
-      case ProximityZone.lost:
-        return const Color(0xFF64748B);
-    }
-  }
-
-  /// Suggested interval in milliseconds for Geiger-like haptic pulses.
-  int? get hapticIntervalMs {
-    switch (this) {
-      case ProximityZone.immediate:
-        return 240;
-      case ProximityZone.near:
-        return 460;
-      case ProximityZone.medium:
-        return 820;
-      case ProximityZone.far:
-        return 1350;
-      case ProximityZone.veryFar:
-      case ProximityZone.lost:
-        return null;
-    }
-  }
-}
-
-/// Direction of RSSI change over the latest samples.
-enum SignalTrend {
-  approaching,
-  receding,
-  stable,
-}
-
-extension SignalTrendInfo on SignalTrend {
-  String get label {
-    switch (this) {
-      case SignalTrend.approaching:
-        return 'Acercándote';
-      case SignalTrend.receding:
-        return 'Alejándote';
-      case SignalTrend.stable:
-        return 'Estable';
-    }
-  }
-}
-
-/// Result of inspecting BLE metadata for Xiaomi / Huami / Mi Band signatures.
-class BandMatchResult {
-  final bool isLikelyMiBand;
-  final String? reason;
-
-  const BandMatchResult({required this.isLikelyMiBand, this.reason});
-}
-
-/// Detects Xiaomi Mi Band / Smart Band / Amazfit / Huami BLE devices by name,
-/// Bluetooth SIG manufacturer ID, and known GATT service UUIDs.
-class XiaomiBandDetector {
-  static const int huamiManufacturerId = 0x0157;
-  static const int xiaomiManufacturerId = 0x038F;
-
-  static const List<String> _nameKeywords = [
-    'mi smart band',
-    'xiaomi smart band',
-    'mi band',
-    'smart band',
-    'xiaomi band',
-    'redmi band',
-    'redmi watch',
-    'amazfit',
-    'huami',
-    'xiaomi',
-    'mi watch',
-  ];
-
-  static const Set<String> _bandServiceTokens = {
-    'fee0',
-    'fee1',
-    'fe95',
-  };
-
-  static BandMatchResult analyze({
-    required String name,
-    required Iterable<int> manufacturerIds,
-    required Iterable<String> serviceUuids,
-    bool isBonded = false,
-  }) {
-    final normalizedName = name.trim().toLowerCase();
-
-    for (final keyword in _nameKeywords) {
-      if (normalizedName.contains(keyword)) {
-        return const BandMatchResult(
-          isLikelyMiBand: true,
-          reason: 'Nombre Xiaomi / Mi Band',
-        );
-      }
-    }
-
-    for (final id in manufacturerIds) {
-      if (id == huamiManufacturerId) {
-        return const BandMatchResult(
-          isLikelyMiBand: true,
-          reason: 'Fabricante Huami / Zepp (0x0157)',
-        );
-      }
-      if (id == xiaomiManufacturerId) {
-        return const BandMatchResult(
-          isLikelyMiBand: true,
-          reason: 'Fabricante Xiaomi (0x038F)',
-        );
-      }
-    }
-
-    for (final uuid in serviceUuids) {
-      final lower = uuid.toLowerCase();
-      for (final token in _bandServiceTokens) {
-        if (lower == token ||
-            lower.startsWith('0000$token-') ||
-            lower.contains(token)) {
-          return BandMatchResult(
-            isLikelyMiBand: true,
-            reason: 'Servicio BLE ${token.toUpperCase()}',
-          );
-        }
-      }
-    }
-
-    if (isBonded && normalizedName.contains('band')) {
-      return const BandMatchResult(
-        isLikelyMiBand: true,
-        reason: 'Pulsera vinculada en Android',
-      );
-    }
-
-    return const BandMatchResult(isLikelyMiBand: false);
-  }
-}
-
-/// Signal state and history for a discovered or tracked BLE device.
-class BleDeviceSignal {
+/// Signal state and RSSI history for a discovered or tracked BLE device.
+class BandSignal {
   static const int maxHistoryLength = 40;
   static const double emaAlpha = 0.35;
   static const int defaultTxPowerDbm = -59;
@@ -201,7 +16,7 @@ class BleDeviceSignal {
   static const Duration staleThreshold = Duration(seconds: 7);
 
   final String id;
-  final String name;
+  final String rawName;
   final int rawRssi;
   final double smoothedRssi;
   final int bestRssi;
@@ -209,16 +24,16 @@ class BleDeviceSignal {
   final List<int> rssiHistory;
   final DateTime lastSeen;
   final bool isLikelyMiBand;
-  final String? matchReason;
+  final BandMatchResult? matchResult;
   final bool isBonded;
   final bool isConnected;
   final List<int> manufacturerIds;
   final List<String> serviceUuids;
   final bool isManualTarget;
 
-  const BleDeviceSignal({
+  const BandSignal({
     required this.id,
-    required this.name,
+    required this.rawName,
     required this.rawRssi,
     required this.smoothedRssi,
     required this.bestRssi,
@@ -226,7 +41,7 @@ class BleDeviceSignal {
     required this.rssiHistory,
     required this.lastSeen,
     required this.isLikelyMiBand,
-    required this.matchReason,
+    required this.matchResult,
     required this.isBonded,
     required this.isConnected,
     required this.manufacturerIds,
@@ -234,7 +49,7 @@ class BleDeviceSignal {
     this.isManualTarget = false,
   });
 
-  factory BleDeviceSignal.initial({
+  factory BandSignal.initial({
     required String id,
     required String name,
     required int rssi,
@@ -254,18 +69,27 @@ class BleDeviceSignal {
       isBonded: isBonded,
     );
 
-    return BleDeviceSignal(
+    final effectiveMatch =
+        match.isLikelyMiBand
+            ? match
+            : (isManualTarget
+                ? const BandMatchResult(
+                  isLikelyMiBand: true,
+                  type: BandMatchType.manualMac,
+                )
+                : null);
+
+    return BandSignal(
       id: id,
-      name: cleanName.isEmpty ? 'Dispositivo BLE sin nombre' : cleanName,
+      rawName: cleanName,
       rawRssi: rssi,
       smoothedRssi: rssi.toDouble(),
       bestRssi: rssi,
       txPowerLevel: txPowerLevel,
-      rssiHistory: [rssi],
+      rssiHistory: rssi <= 0 && rssi >= -120 ? [rssi] : const [],
       lastSeen: timestamp,
       isLikelyMiBand: match.isLikelyMiBand || isManualTarget,
-      matchReason:
-          match.reason ?? (isManualTarget ? 'MAC agregada manualmente' : null),
+      matchResult: effectiveMatch,
       isBonded: isBonded,
       isConnected: isConnected,
       manufacturerIds: List.unmodifiable(manufacturerIds),
@@ -274,7 +98,12 @@ class BleDeviceSignal {
     );
   }
 
-  BleDeviceSignal withNewSample({
+  String get displayName =>
+      rawName.isEmpty ? TranslationKeys.unnamedBleDevice.tr : rawName;
+
+  String? get matchReason => matchResult?.localizedReason;
+
+  BandSignal withNewSample({
     required int rssi,
     required DateTime timestamp,
     String? name,
@@ -284,7 +113,7 @@ class BleDeviceSignal {
     List<int>? manufacturerIds,
     List<String>? serviceUuids,
   }) {
-    final nextName = _pickBestName(this.name, name);
+    final nextName = _pickBestName(rawName, name);
     final nextBonded = isBonded ?? this.isBonded;
     final nextConnected = isConnected ?? this.isConnected;
     final nextMfg =
@@ -296,7 +125,6 @@ class BleDeviceSignal {
             ? serviceUuids
             : this.serviceUuids;
 
-    // Ignore bogus Android sentinel RSSI values like 127 when scanning starts.
     final validRssi = rssi <= 0 && rssi >= -120;
     final effectiveRaw = validRssi ? rssi : rawRssi;
     final nextSmoothed =
@@ -327,9 +155,9 @@ class BleDeviceSignal {
       isBonded: nextBonded,
     );
 
-    return BleDeviceSignal(
+    return BandSignal(
       id: id,
-      name: nextName,
+      rawName: nextName,
       rawRssi: effectiveRaw,
       smoothedRssi: nextSmoothed,
       bestRssi: nextBest,
@@ -337,7 +165,7 @@ class BleDeviceSignal {
       rssiHistory: List.unmodifiable(nextHistory),
       lastSeen: timestamp,
       isLikelyMiBand: match.isLikelyMiBand || isLikelyMiBand || isManualTarget,
-      matchReason: match.reason ?? matchReason,
+      matchResult: match.isLikelyMiBand ? match : matchResult,
       isBonded: nextBonded,
       isConnected: nextConnected,
       manufacturerIds: List.unmodifiable(nextMfg),
@@ -346,12 +174,12 @@ class BleDeviceSignal {
     );
   }
 
-  BleDeviceSignal copyWithConnection({
+  BandSignal copyWithConnection({
     bool? isBonded,
     bool? isConnected,
     String? name,
   }) {
-    final nextName = _pickBestName(this.name, name);
+    final nextName = _pickBestName(rawName, name);
     final nextBonded = isBonded ?? this.isBonded;
     final match = XiaomiBandDetector.analyze(
       name: nextName,
@@ -359,9 +187,9 @@ class BleDeviceSignal {
       serviceUuids: serviceUuids,
       isBonded: nextBonded,
     );
-    return BleDeviceSignal(
+    return BandSignal(
       id: id,
-      name: nextName,
+      rawName: nextName,
       rawRssi: rawRssi,
       smoothedRssi: smoothedRssi,
       bestRssi: bestRssi,
@@ -369,7 +197,7 @@ class BleDeviceSignal {
       rssiHistory: rssiHistory,
       lastSeen: lastSeen,
       isLikelyMiBand: match.isLikelyMiBand || isLikelyMiBand || isManualTarget,
-      matchReason: match.reason ?? matchReason,
+      matchResult: match.isLikelyMiBand ? match : matchResult,
       isBonded: nextBonded,
       isConnected: isConnected ?? this.isConnected,
       manufacturerIds: manufacturerIds,
@@ -381,7 +209,7 @@ class BleDeviceSignal {
   static String _pickBestName(String current, String? incoming) {
     final candidate = incoming?.trim() ?? '';
     if (candidate.isEmpty) return current;
-    if (current == 'Dispositivo BLE sin nombre') return candidate;
+    if (current.isEmpty) return candidate;
     if (candidate.length > current.length) return candidate;
     return current;
   }
@@ -411,9 +239,10 @@ class BleDeviceSignal {
   /// Approximate indoor distance using the log-distance path loss model.
   double? get estimatedDistanceMeters {
     if (!hasSignal) return null;
-    final tx = (txPowerLevel != null && txPowerLevel! > -90 && txPowerLevel! < 20)
-        ? txPowerLevel!
-        : defaultTxPowerDbm;
+    final tx =
+        (txPowerLevel != null && txPowerLevel! > -90 && txPowerLevel! < 20)
+            ? txPowerLevel!
+            : defaultTxPowerDbm;
     final exponent = (tx - smoothedRssi) / (10.0 * indoorPathLossExponent);
     final meters = math.pow(10.0, exponent).toDouble();
     return meters.clamp(0.15, 50.0);
@@ -427,10 +256,9 @@ class BleDeviceSignal {
     return '~${d.round()} m';
   }
 
-  /// Normalized radial position on radar: 0.10 (center) to 0.94 (outer edge).
+  /// Normalized radial position on radar: 0.10 (center) to 0.92 (outer edge).
   double normalizedRadarRadiusAt(DateTime now) {
     if (!hasSignal) return 0.92;
-    // Map -38 dBm -> 0.10, -100 dBm -> 0.92
     final t = ((-38.0 - smoothedRssi) / 62.0).clamp(0.0, 1.0);
     final base = 0.10 + t * 0.82;
     if (isStaleAt(now)) {
@@ -439,13 +267,11 @@ class BleDeviceSignal {
     return base;
   }
 
-  /// Signal quality from 0 to 100%.
   int get signalPercent {
     if (!hasSignal) return 0;
     return (((smoothedRssi + 100.0) / 60.0) * 100.0).clamp(0, 100).round();
   }
 
-  /// Number of signal bars from 0 to 4.
   int signalBarsAt(DateTime now) {
     if (!hasSignal || isStaleAt(now)) return 0;
     if (smoothedRssi >= -58) return 4;
@@ -454,7 +280,6 @@ class BleDeviceSignal {
     return 1;
   }
 
-  /// Compares the latest 4 RSSI samples with the preceding 4 samples.
   SignalTrend get trend {
     if (rssiHistory.length < 6) return SignalTrend.stable;
     final recentStart = rssiHistory.length - 3;
@@ -472,7 +297,6 @@ class BleDeviceSignal {
     return SignalTrend.stable;
   }
 
-  /// Deterministic angle in radians from MAC/remoteId so blips stay steady.
   double get radarAngleRadians {
     var hash = 2166136261;
     for (final unit in id.codeUnits) {
