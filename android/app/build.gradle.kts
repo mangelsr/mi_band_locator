@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.mi_band_locator"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
