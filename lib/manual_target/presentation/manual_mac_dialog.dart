@@ -11,81 +11,104 @@ typedef ManualMacSubmit = void Function(String mac, String label);
 Future<void> showManualMacDialog({
   required BuildContext context,
   required ManualMacSubmit onSubmit,
-}) async {
-  final macController = TextEditingController();
-  final nameController = TextEditingController(
-    text: TranslationKeys.manualBandDefaultLabel.tr,
-  );
-  String? errorText;
-
-  await showDialog<void>(
+}) {
+  return showDialog<void>(
     context: context,
-    builder: (dialogContext) {
-      return StatefulBuilder(
-        builder: (context, setDialogState) {
-          return AlertDialog(
-            backgroundColor: const Color(0xFF0E1B28),
-            title: Text(TranslationKeys.dialogMacTitle.tr),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  TranslationKeys.dialogMacHelper.tr,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: Colors.white.withValues(alpha: 0.72),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: macController,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: InputDecoration(
-                    labelText: TranslationKeys.dialogMacFieldLabel.tr,
-                    hintText: 'C4:7C:8D:1A:2B:3C',
-                    errorText: errorText,
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: nameController,
-                  decoration: InputDecoration(
-                    labelText: TranslationKeys.dialogMacAliasLabel.tr,
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(TranslationKeys.actionCancel.tr),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final normalized = MacAddressValidator.normalize(
-                    macController.text,
-                  );
-                  if (normalized == null) {
-                    setDialogState(() {
-                      errorText = TranslationKeys.dialogMacError.tr;
-                    });
-                    return;
-                  }
-                  onSubmit(normalized, nameController.text);
-                  Navigator.of(dialogContext).pop();
-                },
-                child: Text(TranslationKeys.actionLockRadar.tr),
-              ),
-            ],
-          );
-        },
-      );
-    },
+    builder: (dialogContext) => _ManualMacDialog(onSubmit: onSubmit),
   );
+}
 
-  macController.dispose();
-  nameController.dispose();
+class _ManualMacDialog extends StatefulWidget {
+  final ManualMacSubmit onSubmit;
+
+  const _ManualMacDialog({required this.onSubmit});
+
+  @override
+  State<_ManualMacDialog> createState() => _ManualMacDialogState();
+}
+
+class _ManualMacDialogState extends State<_ManualMacDialog> {
+  late final TextEditingController _macController;
+  late final TextEditingController _nameController;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _macController = TextEditingController();
+    _nameController = TextEditingController(
+      text: TranslationKeys.manualBandDefaultLabel.tr,
+    );
+  }
+
+  @override
+  void dispose() {
+    _macController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: const Color(0xFF0E1B28),
+      title: Text(TranslationKeys.dialogMacTitle.tr),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              TranslationKeys.dialogMacHelper.tr,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: Colors.white.withValues(alpha: 0.72),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _macController,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                labelText: TranslationKeys.dialogMacFieldLabel.tr,
+                hintText: 'C4:7C:8D:1A:2B:3C',
+                errorText: _errorText,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _nameController,
+              decoration: InputDecoration(
+                labelText: TranslationKeys.dialogMacAliasLabel.tr,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(TranslationKeys.actionCancel.tr),
+        ),
+        FilledButton(
+          onPressed: () {
+            final normalized = MacAddressValidator.normalize(
+              _macController.text,
+            );
+            if (normalized == null) {
+              setState(() {
+                _errorText = TranslationKeys.dialogMacError.tr;
+              });
+              return;
+            }
+            widget.onSubmit(normalized, _nameController.text);
+            Navigator.of(context).pop();
+          },
+          child: Text(TranslationKeys.actionLockRadar.tr),
+        ),
+      ],
+    );
+  }
 }

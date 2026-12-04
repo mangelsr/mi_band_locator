@@ -9,9 +9,18 @@ import '../domain/ble_models.dart';
 
 /// Production BLE implementation backed by [FlutterBluePlus].
 class FlutterBluePlusGateway implements BleGateway {
-  FlutterBluePlusGateway() {
+  final bool Function()? isAndroidOverride;
+  final bool Function()? isLinuxOverride;
+
+  FlutterBluePlusGateway({
+    @visibleForTesting this.isAndroidOverride,
+    @visibleForTesting this.isLinuxOverride,
+  }) {
     FlutterBluePlus.setLogLevel(LogLevel.warning, color: false);
   }
+
+  bool get _isAndroid => isAndroidOverride?.call() ?? Platform.isAndroid;
+  bool get _isLinux => isLinuxOverride?.call() ?? Platform.isLinux;
 
   @override
   Stream<BleAdapterStatus> get adapterStatusStream =>
@@ -65,7 +74,7 @@ class FlutterBluePlusGateway implements BleGateway {
 
   @override
   Future<BlePermissionState> ensurePermissions() async {
-    if (kIsWeb || !Platform.isAndroid) {
+    if (kIsWeb || !_isAndroid) {
       return BlePermissionState.granted;
     }
 
@@ -106,7 +115,7 @@ class FlutterBluePlusGateway implements BleGateway {
 
   @override
   Future<void> turnOnBluetooth() async {
-    if (!kIsWeb && (Platform.isAndroid || Platform.isLinux)) {
+    if (!kIsWeb && (_isAndroid || _isLinux)) {
       await FlutterBluePlus.turnOn();
     }
   }

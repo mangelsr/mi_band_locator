@@ -52,7 +52,9 @@ class _BandRadarPageContentState extends State<_BandRadarPageContent> {
         backgroundColor: const Color(0xFF08131E),
         surfaceTintColor: Colors.transparent,
         title: Obx(
-          () => Column(
+          () {
+            ctrl.currentLocale.value;
+            return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
@@ -75,7 +77,8 @@ class _BandRadarPageContentState extends State<_BandRadarPageContent> {
                 ),
               ),
             ],
-          ),
+          );
+          },
         ),
         actions: [
           Obx(
@@ -155,6 +158,7 @@ class _BandRadarPageContentState extends State<_BandRadarPageContent> {
         ],
       ),
       body: Obx(() {
+        ctrl.currentLocale.value;
         final devices = ctrl.filteredDevices;
         final selected = ctrl.selectedDevice;
         final now = ctrl.currentTime.value;

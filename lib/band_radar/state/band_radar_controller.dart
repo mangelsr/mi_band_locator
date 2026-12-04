@@ -42,6 +42,7 @@ class BandRadarController extends GetxController {
   final selectedDeviceId = RxnString();
   final statusMessage = RxnString();
   final errorMessage = RxnString();
+  final currentLocale = (Get.locale ?? const Locale('es', 'ES')).obs;
   late final Rx<DateTime> currentTime = _clock().obs;
 
   StreamSubscription<BleAdapterStatus>? _adapterSub;
@@ -298,7 +299,9 @@ class BandRadarController extends GetxController {
   }
 
   void changeLocale(Locale locale) {
-    Get.updateLocale(locale);
+    Get.locale = locale;
+    currentLocale.value = locale;
+    Get.appUpdate();
     devices.refresh();
   }
 
