@@ -82,9 +82,9 @@ flutter build appbundle --release
 
 ### Store Publishing Checklist
 
-1. Configure your own upload keystore in `android/app/build.gradle.kts` (`signingConfigs.release`).
-2. Review/customize `applicationId` in `android/app/build.gradle.kts` (currently `com.mibandradar.locator`) and `CFBundleIdentifier` in iOS Runner settings.
-3. Add custom launcher icons if desired before uploading to Google Play Console or App Store Connect.
+1. Copy `android/key.properties.example` to `android/key.properties` and configure your upload keystore credentials (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`).
+2. Android `applicationId` and namespace are configured as `io.github.mangelsr.mi_band_locator` in `android/app/build.gradle.kts` (review `CFBundleIdentifier` in iOS Runner settings before App Store builds).
+3. Custom adaptive launcher icons, dark launch screen, privacy policy (`docs/privacy-policy.html`), and Play Store assets (`play_store/LISTING.md`, `play_store/ic_launcher_512.png`, `play_store/feature_graphic_1024x500.png`) are included.
 4. Note that `flutter_blue_plus` uses a dual license (free for personal/nonprofit/educational use; commercial license required for commercial distribution — check the `flutter_blue_plus` license terms if publishing commercially).
 
 ---

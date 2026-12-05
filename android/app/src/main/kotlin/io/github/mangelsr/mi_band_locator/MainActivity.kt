@@ -1,4 +1,4 @@
-package com.example.mi_band_locator
+package io.github.mangelsr.mi_band_locator
 
 import io.flutter.embedding.android.FlutterActivity
 

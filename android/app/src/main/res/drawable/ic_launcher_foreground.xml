@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer and inner radar rings inside the 66dp adaptive safe zone -->
+    <path
+        android:pathData="M54,23 A31,31 0 1,1 53.99,23 Z"
+        android:strokeWidth="1.8"
+        android:strokeColor="#1D4B63" />
+    <path
+        android:pathData="M54,34 A20,20 0 1,1 53.99,34 Z"
+        android:strokeWidth="1.5"
+        android:strokeColor="#225B75" />
+
+    <!-- Subtle radar crosshairs -->
+    <path
+        android:pathData="M23,54 L85,54 M54,23 L54,85"
+        android:strokeWidth="1.1"
+        android:strokeColor="#183E54" />
+
+    <!-- Radar sweep sector -->
+    <path
+        android:fillAlpha="0.22"
+        android:fillColor="#00FFB2"
+        android:pathData="M54,54 L54,23 A31,31 0 0,1 83,43 Z" />
+
+    <!-- Active radar sweep beam -->
+    <path
+        android:pathData="M54,54 L81,43"
+        android:strokeWidth="2.2"
+        android:strokeColor="#00FFB2"
+        android:strokeLineCap="round" />
+
+    <!-- Smart band strap top & bottom -->
+    <path
+        android:fillColor="#112A3D"
+        android:pathData="M49,33 L59,33 L59,41 L49,41 Z M49,67 L59,67 L59,75 L49,75 Z" />
+
+    <!-- Smart band capsule body -->
+    <path
+        android:fillColor="#08131E"
+        android:pathData="M50,39 L58,39 A5,5 0 0,1 63,44 L63,64 A5,5 0 0,1 58,69 L50,69 A5,5 0 0,1 45,64 L45,44 A5,5 0 0,1 50,39 Z"
+        android:strokeWidth="2.4"
+        android:strokeColor="#00FFB2" />
+
+    <!-- Smart band display pulse indicator -->
+    <path
+        android:pathData="M49.5,54 L52,54 L53.5,50 L55.5,58 L57,54 L58.5,54"
+        android:strokeWidth="1.8"
+        android:strokeColor="#00FFB2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Detected BLE target blip -->
+    <path
+        android:fillAlpha="0.30"
+        android:fillColor="#00FFB2"
+        android:pathData="M73,37 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+    <path
+        android:fillColor="#00FFB2"
+        android:pathData="M73,37 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+</vector>

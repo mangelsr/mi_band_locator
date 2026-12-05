@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Mi Band Radar</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050b11;
+      --surface: #08131e;
+      --border: #173247;
+      --accent: #00ffb2;
+      --text: #e6eef5;
+      --muted: #9eb3c4;
+    }
+    body {
+      margin: 0;
+      padding: 2rem 1rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+    }
+    h1, h2 { color: #ffffff; }
+    h1 { margin-top: 0; font-size: 1.75rem; }
+    h2 { margin-top: 1.75rem; font-size: 1.15rem; color: var(--accent); }
+    p, li { color: var(--muted); }
+    code {
+      background: #0d1f30;
+      padding: 0.15rem 0.4rem;
+      border-radius: 6px;
+      color: #ffffff;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 255, 178, 0.35);
+      background: rgba(0, 255, 178, 0.1);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="badge">100% On-Device • Zero Data Collection</div>
+    <h1>Privacy Policy — Mi Band Radar</h1>
+    <p><strong>Package ID:</strong> <code>io.github.mangelsr.mi_band_locator</code><br />
+       <strong>Effective Date:</strong> December 4, 2026</p>
+
+    <h2>1. Overview</h2>
+    <p>
+      Mi Band Radar is a privacy-first utility designed to help you locate nearby Bluetooth Low Energy (BLE)
+      wearables (such as Xiaomi Mi Band, Xiaomi Smart Band, Amazfit, and Redmi bands) using signal strength (RSSI).
+      The application operates entirely offline on your device.
+    </p>
+
+    <h2>2. Data Collection &amp; Sharing</h2>
+    <ul>
+      <li><strong>No personal data collected:</strong> We do not collect, store, transmit, or sell any personal information, location coordinates, Bluetooth MAC addresses, or usage analytics.</li>
+      <li><strong>No accounts or servers:</strong> The app does not require registration and does not communicate with any backend server.</li>
+      <li><strong>No ads or third-party trackers:</strong> The app contains zero advertising SDKs and zero analytics/crash-reporting SDKs.</li>
+    </ul>
+
+    <h2>3. Device Permissions</h2>
+    <ul>
+      <li><strong>Bluetooth (<code>BLUETOOTH_SCAN</code>, <code>BLUETOOTH_CONNECT</code> on Android 12+):</strong> Used exclusively in real time to scan nearby BLE advertising packets, read signal strength (RSSI), and optionally connect via GATT to track RSSI or trigger a vibration alert on your band. Declared with <code>neverForLocation</code>.</li>
+      <li><strong>Location (<code>ACCESS_FINE_LOCATION</code> on Android 11 and lower):</strong> Required solely by the Android operating system on API 30 and below in order to access BLE scan results. Mi Band Radar never queries GPS coordinates, never tracks your physical location, and never saves location history.</li>
+    </ul>
+
+    <h2>4. Data Retention &amp; Security</h2>
+    <p>
+      Scanned device lists and signal histories exist only in volatile device memory (RAM) while the app is open
+      and are discarded when the app closes. Android backup is disabled (<code>android:allowBackup="false"</code>).
+    </p>
+
+    <h2>5. Contact</h2>
+    <p>
+      If you have any questions about this Privacy Policy, you may open an issue in the project's GitHub repository
+      or contact the developer via the support email listed on the Google Play Store listing.
+    </p>
+  </main>
+</body>
+</html>
